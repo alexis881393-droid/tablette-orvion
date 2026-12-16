@@ -1,35 +1,103 @@
--- ORVION tablette : schema unique partage par tous les comptes de la tablette.
--- A executer une fois dans Supabase > SQL Editor.
+-- ORVION tablette : comptes stockes dans une simple table (pas de Supabase Auth, pas d'e-mail).
+-- A executer une fois dans Supabase > SQL Editor > New query > Run.
+-- Les tables sont fermees (RLS sans policy) : le site passe uniquement par les fonctions ci-dessous.
 
-create table if not exists public.profiles (
-  id         uuid primary key references auth.users (id) on delete cascade,
-  pseudo     text not null unique,
+create extension if not exists pgcrypto with schema extensions;
+
+create table if not exists public.tablet_accounts (
+  id         uuid primary key default gen_random_uuid(),
+  pseudo     text not null,
+  pass_hash  text not null,
   created_at timestamptz not null default now()
 );
+create unique index if not exists tablet_accounts_pseudo_key on public.tablet_accounts (lower(pseudo));
 
-alter table public.profiles enable row level security;
+create table if not exists public.tablet_sessions (
+  token      uuid primary key default gen_random_uuid(),
+  account_id uuid not null references public.tablet_accounts (id) on delete cascade,
+  expires_at timestamptz not null default now() + interval '30 days'
+);
 
-drop policy if exists "profil lisible par son proprietaire" on public.profiles;
-create policy "profil lisible par son proprietaire"
-  on public.profiles for select
-  to authenticated
-  using ((select auth.uid()) = id);
+alter table public.tablet_accounts enable row level security;
+alter table public.tablet_sessions enable row level security;
+revoke all on public.tablet_accounts, public.tablet_sessions from anon, authenticated;
 
--- Cree automatiquement le profil a chaque inscription.
-create or replace function public.handle_new_user()
-returns trigger
+-- Creation de compte -> renvoie { token, pseudo, created_at }
+create or replace function public.tablet_signup(p_pseudo text, p_password text)
+returns json
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  acc public.tablet_accounts;
+  tok uuid;
 begin
-  insert into public.profiles (id, pseudo)
-  values (new.id, coalesce(new.raw_user_meta_data ->> 'pseudo', split_part(new.email, '@', 1)));
-  return new;
+  if p_pseudo !~ '^[a-zA-Z0-9_.-]{3,20}$' then raise exception 'PSEUDO_INVALIDE'; end if;
+  if length(p_password) < 6 then raise exception 'MDP_TROP_COURT'; end if;
+  if exists (select 1 from public.tablet_accounts where lower(pseudo) = lower(p_pseudo)) then
+    raise exception 'PSEUDO_PRIS';
+  end if;
+
+  insert into public.tablet_accounts (pseudo, pass_hash)
+  values (p_pseudo, extensions.crypt(p_password, extensions.gen_salt('bf')))
+  returning * into acc;
+
+  insert into public.tablet_sessions (account_id) values (acc.id) returning token into tok;
+  return json_build_object('token', tok, 'pseudo', acc.pseudo, 'created_at', acc.created_at);
 end;
 $$;
 
+-- Connexion -> renvoie { token, pseudo, created_at }
+create or replace function public.tablet_login(p_pseudo text, p_password text)
+returns json
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  acc public.tablet_accounts;
+  tok uuid;
+begin
+  select * into acc from public.tablet_accounts where lower(pseudo) = lower(p_pseudo);
+  if acc.id is null or acc.pass_hash <> extensions.crypt(p_password, acc.pass_hash) then
+    raise exception 'IDENTIFIANTS_INCORRECTS';
+  end if;
+
+  delete from public.tablet_sessions where expires_at < now();
+  insert into public.tablet_sessions (account_id) values (acc.id) returning token into tok;
+  return json_build_object('token', tok, 'pseudo', acc.pseudo, 'created_at', acc.created_at);
+end;
+$$;
+
+-- Session en cours -> renvoie { pseudo, created_at } ou null
+create or replace function public.tablet_session(p_token uuid)
+returns json
+language sql
+security definer
+set search_path = ''
+as $$
+  select json_build_object('pseudo', a.pseudo, 'created_at', a.created_at)
+  from public.tablet_sessions s
+  join public.tablet_accounts a on a.id = s.account_id
+  where s.token = p_token and s.expires_at > now();
+$$;
+
+-- Deconnexion
+create or replace function public.tablet_logout(p_token uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from public.tablet_sessions where token = p_token;
+$$;
+
+revoke execute on function public.tablet_signup(text, text), public.tablet_login(text, text),
+  public.tablet_session(uuid), public.tablet_logout(uuid) from public;
+grant execute on function public.tablet_signup(text, text), public.tablet_login(text, text),
+  public.tablet_session(uuid), public.tablet_logout(uuid) to anon, authenticated;
+
+-- Nettoyage de l'ancienne version (Supabase Auth), sans effet si elle n'a jamais ete installee.
 drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute function public.handle_new_user();
+drop function if exists public.handle_new_user();

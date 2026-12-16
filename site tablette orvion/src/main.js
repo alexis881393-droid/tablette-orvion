@@ -1,4 +1,4 @@
-import { supabase, pseudoToEmail, PSEUDO_RE } from './supabase.js'
+import { supabase, PSEUDO_RE, signUp, signIn, currentAccount, signOut } from './supabase.js'
 
 const $ = (s) => document.querySelector(s)
 const screens = { boot: $('#boot'), setup: $('#setup'), home: $('#home') }
@@ -41,19 +41,13 @@ if (navigator.getBattery) {
 }
 
 /* ---------- 1. Demarrage ---------- */
-async function getUser() {
-  if (!supabase) return null
-  const { data } = await supabase.auth.getSession()
-  return data.session?.user ?? null
-}
-
-const sessionPromise = getUser()
+const sessionPromise = currentAccount()
 
 function afterBoot() {
   sessionPromise.then((u) => {
     user = u
     // dev uniquement : ?demo ouvre l'accueil sans compte (retire du build de prod)
-    if (import.meta.env.DEV && location.search.includes('demo')) user = { user_metadata: { pseudo: 'demo' }, created_at: new Date().toISOString() }
+    if (import.meta.env.DEV && location.search.includes('demo')) user = { pseudo: 'demo', created_at: new Date().toISOString() }
     if (user) enterHome()
     else enterSetup()
   })
@@ -102,10 +96,17 @@ function enterSetup() {
 }
 
 const MSG = {
-  'User already registered': 'Ce pseudo est déjà pris.',
-  'Invalid login credentials': 'Pseudo ou mot de passe incorrect.',
-  'Email not confirmed': 'Compte non activé (confirmation e-mail active dans Supabase).',
+  PSEUDO_PRIS: 'Ce pseudo est déjà pris.',
+  IDENTIFIANTS_INCORRECTS: 'Pseudo ou mot de passe incorrect.',
+  PSEUDO_INVALIDE: 'Pseudo : 3 à 20 caractères (lettres, chiffres, . _ -).',
+  MDP_TROP_COURT: 'Mot de passe : 6 caractères minimum.',
+  NON_CONFIGURE: 'Service indisponible : Supabase pas encore configuré.',
 }
+const friendly = (m = '') =>
+  MSG[m] ||
+  (/tablet_(signup|login)/.test(m) ? 'Base pas prête : exécute supabase/schema.sql dans Supabase.' : '') ||
+  (/fetch/i.test(m) ? 'Connexion impossible, vérifie ta connexion internet.' : '') ||
+  m || 'Erreur inconnue.'
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault()
@@ -128,18 +129,12 @@ form.addEventListener('submit', async (e) => {
 
   submit.disabled = true
   submit.classList.add('loading')
-  const email = pseudoToEmail(pseudo)
   try {
-    const res = mode === 'signup'
-      ? await supabase.auth.signUp({ email, password, options: { data: { pseudo } } })
-      : await supabase.auth.signInWithPassword({ email, password })
-    if (res.error) throw res.error
-    if (!res.data.session) throw new Error('Email not confirmed')
-    user = res.data.user
+    user = mode === 'signup' ? await signUp(pseudo, password) : await signIn(pseudo, password)
     shell.classList.remove('in')
     setTimeout(enterHome, 350)
   } catch (e2) {
-    err.textContent = MSG[e2.message] || e2.message || 'Erreur inconnue.'
+    err.textContent = friendly(e2.message)
     shell.classList.add('shake')
     setTimeout(() => shell.classList.remove('shake'), 500)
   } finally {
@@ -150,7 +145,7 @@ form.addEventListener('submit', async (e) => {
 
 /* ---------- 3. Accueil ---------- */
 function enterHome() {
-  const pseudo = user?.user_metadata?.pseudo || user?.email?.split('@')[0] || ''
+  const pseudo = user?.pseudo || ''
   $('#w-hello').textContent = pseudo ? `Bienvenue, ${pseudo}` : ''
   $('#set-pseudo').textContent = pseudo
   $('#set-since').textContent = user?.created_at
@@ -194,7 +189,7 @@ window.addEventListener('keydown', (e) => e.key === 'Escape' && closeApp())
 
 $('#logout').addEventListener('click', async () => {
   closeApp()
-  if (supabase) await supabase.auth.signOut()
+  await signOut()
   user = null
   $('#password').value = ''
   setMode('login')
