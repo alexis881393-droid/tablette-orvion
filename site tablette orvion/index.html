@@ -74,35 +74,22 @@
         <div id="w-hello" class="muted"></div>
       </div></div>
 
-      <div class="grid">
-        <button class="app" data-app="store">
-          <span class="icon img" style="background-image:url(/appstore.jpg)"></span>
-          <span class="label">Store</span>
-        </button>
-        <button class="app" data-app="orbit">
-          <span class="icon img orbit" style="background-image:url(/orbit.svg)"></span>
-          <span class="label">L'Orbit</span>
-        </button>
-      </div>
+      <button id="edit-done" class="edit-done" type="button">OK</button>
 
-      <div class="bezel dock-shell"><nav class="dock glass core">
-        <button class="app" data-app="store" aria-label="Store">
-          <span class="icon img" style="background-image:url(/appstore.jpg)"></span>
-        </button>
-        <button class="app" data-app="settings" aria-label="Réglages">
-          <span class="icon gear">
-            <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4ZM13 15.5A3.5 3.5 0 1 1 16.5 12 3.5 3.5 0 0 1 13 15.5Z" transform="translate(-1 0)"/></svg>
-          </span>
-        </button>
-      </nav></div>
+      <div class="grid" id="grid"></div>
+
+      <div class="bezel dock-shell"><nav class="dock glass core" id="dock" aria-label="Favoris"></nav></div>
     </section>
 
     <!-- Fenetres d'apps -->
-    <section id="app-store" class="appwin glass">
-      <div class="appwin-body">
-        <span class="icon img big" style="background-image:url(/appstore.jpg)"></span>
-        <h2>Store ORVION</h2>
-        <p class="muted">Les applications arrivent bientôt.</p>
+    <section id="app-store" class="appwin glass store">
+      <div class="store-body">
+        <header class="store-head">
+          <span class="eyebrow">ORVION · Store</span>
+          <h2>Aujourd'hui</h2>
+          <p class="muted">Les apps sélectionnées pour ta tablette.</p>
+        </header>
+        <div id="store-list" class="store-list"></div>
       </div>
     </section>
 
@@ -124,6 +111,17 @@
         <button id="logout" class="btn-glass danger" type="button">Se déconnecter</button>
       </div>
     </section>
+
+    <div id="alert" class="alert" role="alertdialog" aria-modal="true">
+      <div class="alert-box glass">
+        <h3 id="alert-title"></h3>
+        <p class="muted">Ses données sur cette tablette seront retirées. Tu pourras la réinstaller depuis le Store.</p>
+        <div class="alert-actions">
+          <button id="alert-cancel" type="button">Annuler</button>
+          <button id="alert-ok" type="button" class="danger">Supprimer</button>
+        </div>
+      </div>
+    </div>
 
     <div id="home-indicator" class="hidden" aria-label="Accueil"></div>
     <div id="grain" aria-hidden="true"></div>

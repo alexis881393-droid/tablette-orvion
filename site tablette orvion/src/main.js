@@ -1,4 +1,5 @@
 import { supabase, PSEUDO_RE, signUp, signIn, currentAccount, signOut } from './supabase.js'
+import { initSpringboard, exitEdit } from './springboard.js'
 
 const $ = (s) => document.querySelector(s)
 const screens = { boot: $('#boot'), setup: $('#setup'), home: $('#home') }
@@ -151,6 +152,7 @@ function enterHome() {
   $('#set-since').textContent = user?.created_at
     ? new Date(user.created_at).toLocaleDateString('fr-FR')
     : '-'
+  initSpringboard(user, launch)
   show('home')
 }
 
@@ -158,6 +160,8 @@ let openApp = null
 function launch(name, fromEl) {
   const win = $(`#app-${name}`)
   if (!win) return
+  exitEdit()
+  if (openApp && openApp !== win) { openApp.classList.remove('open'); openApp = null }
   const r = fromEl.getBoundingClientRect()
   win.style.setProperty('--ox', `${r.left + r.width / 2}px`)
   win.style.setProperty('--oy', `${r.top + r.height / 2}px`)
@@ -176,9 +180,6 @@ function closeApp() {
   document.body.classList.remove('app-open')
   openApp = null
 }
-document.querySelectorAll('.app').forEach((b) =>
-  b.addEventListener('click', () => launch(b.dataset.app, b.querySelector('.icon'))),
-)
 $('#home-indicator').addEventListener('click', closeApp)
 
 // Glisser vers le haut depuis le bas de l'ecran = retour accueil
@@ -190,7 +191,7 @@ window.addEventListener('pointerup', (e) => {
   if (y0 !== null && y0 - e.clientY > 50) closeApp()
   y0 = null
 })
-window.addEventListener('keydown', (e) => e.key === 'Escape' && closeApp())
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeApp(); exitEdit() } })
 
 $('#logout').addEventListener('click', async () => {
   closeApp()

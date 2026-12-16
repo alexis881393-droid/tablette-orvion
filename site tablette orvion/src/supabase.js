@@ -26,7 +26,7 @@ async function rpc(fn, args) {
 
 function keep(acc) {
   localStorage.setItem(TOKEN_KEY, acc.token)
-  return { pseudo: acc.pseudo, created_at: acc.created_at }
+  return { pseudo: acc.pseudo, created_at: acc.created_at, layout: acc.layout ?? null }
 }
 
 export const signUp = async (pseudo, password) =>
@@ -51,4 +51,11 @@ export async function signOut() {
   const token = localStorage.getItem(TOKEN_KEY)
   localStorage.removeItem(TOKEN_KEY)
   if (token && supabase) await rpc('tablet_logout', { p_token: token }).catch(() => {})
+}
+
+// Sauvegarde la disposition de l'ecran d'accueil sur le compte (suit le compte d'une tablette a l'autre).
+export async function saveLayout(layout) {
+  const token = localStorage.getItem(TOKEN_KEY)
+  if (!token || !supabase) return
+  await rpc('tablet_save_layout', { p_token: token, p_layout: layout })
 }

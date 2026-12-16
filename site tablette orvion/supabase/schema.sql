@@ -10,6 +10,7 @@ create table if not exists public.tablet_accounts (
   pass_hash  text not null,
   created_at timestamptz not null default now()
 );
+alter table public.tablet_accounts add column if not exists layout jsonb;
 create unique index if not exists tablet_accounts_pseudo_key on public.tablet_accounts (lower(pseudo));
 
 create table if not exists public.tablet_sessions (
@@ -44,7 +45,7 @@ begin
   returning * into acc;
 
   insert into public.tablet_sessions (account_id) values (acc.id) returning token into tok;
-  return json_build_object('token', tok, 'pseudo', acc.pseudo, 'created_at', acc.created_at);
+  return json_build_object('token', tok, 'pseudo', acc.pseudo, 'created_at', acc.created_at, 'layout', acc.layout);
 end;
 $$;
 
@@ -66,7 +67,7 @@ begin
 
   delete from public.tablet_sessions where expires_at < now();
   insert into public.tablet_sessions (account_id) values (acc.id) returning token into tok;
-  return json_build_object('token', tok, 'pseudo', acc.pseudo, 'created_at', acc.created_at);
+  return json_build_object('token', tok, 'pseudo', acc.pseudo, 'created_at', acc.created_at, 'layout', acc.layout);
 end;
 $$;
 
@@ -77,7 +78,7 @@ language sql
 security definer
 set search_path = ''
 as $$
-  select json_build_object('pseudo', a.pseudo, 'created_at', a.created_at)
+  select json_build_object('pseudo', a.pseudo, 'created_at', a.created_at, 'layout', a.layout)
   from public.tablet_sessions s
   join public.tablet_accounts a on a.id = s.account_id
   where s.token = p_token and s.expires_at > now();
@@ -93,10 +94,24 @@ as $$
   delete from public.tablet_sessions where token = p_token;
 $$;
 
+-- Disposition de l'ecran d'accueil (icones, dock) enregistree sur le compte
+create or replace function public.tablet_save_layout(p_token uuid, p_layout jsonb)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.tablet_accounts a
+  set layout = p_layout
+  from public.tablet_sessions s
+  where s.token = p_token and s.expires_at > now() and a.id = s.account_id
+    and length(p_layout::text) < 4000;
+$$;
+
 revoke execute on function public.tablet_signup(text, text), public.tablet_login(text, text),
-  public.tablet_session(uuid), public.tablet_logout(uuid) from public;
+  public.tablet_session(uuid), public.tablet_logout(uuid), public.tablet_save_layout(uuid, jsonb) from public;
 grant execute on function public.tablet_signup(text, text), public.tablet_login(text, text),
-  public.tablet_session(uuid), public.tablet_logout(uuid) to anon, authenticated;
+  public.tablet_session(uuid), public.tablet_logout(uuid), public.tablet_save_layout(uuid, jsonb) to anon, authenticated;
 
 -- Nettoyage de l'ancienne version (Supabase Auth), sans effet si elle n'a jamais ete installee.
 drop trigger if exists on_auth_user_created on auth.users;
