@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd \"site tablette orvion\" && npm install",
+  "buildCommand": "cd \"site tablette orvion\" && npm run build",
+  "outputDirectory": "site tablette orvion/dist"
+}
