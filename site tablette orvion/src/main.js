@@ -182,6 +182,14 @@ function closeApp() {
 }
 $('#home-indicator').addEventListener('click', closeApp)
 
+// Toucher en dehors de la fenetre d'une app = fermer l'app (sans declencher l'ecran d'accueil dessous)
+window.addEventListener('pointerdown', (e) => {
+  if (!openApp || openApp.contains(e.target) || e.target.closest('#alert, #home-indicator')) return
+  e.stopPropagation()
+  e.preventDefault()
+  closeApp()
+}, true)
+
 // Glisser vers le haut depuis le bas de l'ecran = retour accueil
 let y0 = null
 window.addEventListener('pointerdown', (e) => {
