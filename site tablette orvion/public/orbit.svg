@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="75%">
+      <stop offset="0" stop-color="#1a1416"/>
+      <stop offset="1" stop-color="#070708"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3dc9c"/>
+      <stop offset=".45" stop-color="#c9a34e"/>
+      <stop offset="1" stop-color="#8a6a2a"/>
+    </linearGradient>
+    <radialGradient id="planet" cx="38%" cy="32%" r="70%">
+      <stop offset="0" stop-color="#ff5a6e"/>
+      <stop offset=".45" stop-color="#c8102e"/>
+      <stop offset="1" stop-color="#5a0614"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#c8102e" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#c8102e" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="front"><rect x="0" y="256" width="512" height="256"/></clipPath>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <!-- cadran -->
+  <g fill="none" stroke="url(#gold)">
+    <path d="M150 128 A168 168 0 0 1 372 120" stroke-width="7" stroke-linecap="round"/>
+    <path d="M405 150 A168 168 0 0 1 392 362" stroke-width="7" stroke-linecap="round"/>
+    <path d="M362 393 A168 168 0 0 1 140 392" stroke-width="7" stroke-linecap="round"/>
+    <path d="M107 362 A168 168 0 0 1 118 152" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="256" cy="256" r="146" stroke-width="2" opacity=".75"/>
+    <circle cx="256" cy="256" r="156" stroke-width="10" stroke-dasharray="1.6 6.6" opacity=".7"/>
+  </g>
+
+  <!-- etoiles cardinales -->
+  <g fill="#f8ecc8">
+    <path d="M256 74l9 14-9 14-9-14z"/>
+    <path d="M256 410l9 14-9 14-9-14z"/>
+    <path d="M74 256l14-9 14 9-14 9z"/>
+    <path d="M410 256l14-9 14 9-14 9z"/>
+  </g>
+
+  <!-- orbites arriere -->
+  <g fill="none" stroke="url(#gold)">
+    <ellipse cx="256" cy="256" rx="128" ry="42" transform="rotate(-18 256 256)" stroke-width="6"/>
+    <ellipse cx="256" cy="256" rx="112" ry="58" transform="rotate(22 256 256)" stroke-width="2.5" opacity=".8"/>
+  </g>
+
+  <!-- planete -->
+  <circle cx="256" cy="256" r="110" fill="url(#glow)"/>
+  <circle cx="256" cy="256" r="70" fill="url(#planet)"/>
+  <ellipse cx="236" cy="226" rx="30" ry="18" fill="#fff" opacity=".12" transform="rotate(-30 236 226)"/>
+
+  <!-- orbite avant (passe devant la planete) -->
+  <g clip-path="url(#front)" fill="none" stroke="url(#gold)">
+    <ellipse cx="256" cy="256" rx="128" ry="42" transform="rotate(-18 256 256)" stroke-width="6"/>
+  </g>
+  <circle cx="374" cy="220" r="10" fill="#fff6dc"/>
+</svg>

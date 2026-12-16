@@ -1,4 +1,4 @@
-/* ORVION OS — verre liquide noir & or champagne */
+﻿/* ORVION OS â€” verre liquide noir & or champagne */
 :root {
   --obsidian: #090a0d;
   --gold: #c9a34e;
@@ -270,9 +270,30 @@ body.app-open #home .grid, body.app-open #home .widget-shell, body.app-open .doc
 .btn-glass:active { transform: scale(0.98); }
 .btn-glass.danger { color: #ff9b8a; }
 
+/* App plein ecran (iframe) */
+.icon.orbit { background-size: 128%; }
+.appwin.full { inset: 0; border-radius: 0; background: var(--obsidian); place-items: stretch; z-index: 26; }
+.appwin.full iframe {
+  position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+  padding-top: max(2.4rem, env(safe-area-inset-top)); padding-bottom: max(1.4rem, env(safe-area-inset-bottom));
+  background: var(--obsidian);
+  opacity: 0; transition: opacity 0.6s var(--spring);
+}
+.appwin.full.loaded iframe { opacity: 1; }
+.appwin-loader { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity 0.5s var(--spring); }
+.appwin.full.loaded .appwin-loader { opacity: 0; pointer-events: none; }
+.appwin-loader .icon { animation: breathe 1.6s var(--spring) infinite alternate; }
+@keyframes breathe { to { transform: scale(0.92); opacity: 0.7; } }
+.appwin-out {
+  position: absolute; top: max(0.35rem, env(safe-area-inset-top)); right: 6.5rem; z-index: 2;
+  width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px var(--hair);
+}
+.appwin-out svg { width: 14px; height: 14px; fill: none; stroke: var(--gold-hi); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
 /* ---------- Barre d'accueil ---------- */
 #home-indicator {
-  position: absolute; left: 50%; bottom: max(0.5rem, env(safe-area-inset-bottom)); z-index: 25;
+  position: absolute; z-index: 30; left: 50%; bottom: max(0.5rem, env(safe-area-inset-bottom));
   width: 9rem; height: 5px; margin-left: -4.5rem; border-radius: 99px;
   background: rgba(244, 239, 228, 0.75);
   transition: opacity 0.6s var(--spring), transform 0.4s var(--spring);

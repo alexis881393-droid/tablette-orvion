@@ -161,6 +161,11 @@ function launch(name, fromEl) {
   const r = fromEl.getBoundingClientRect()
   win.style.setProperty('--ox', `${r.left + r.width / 2}px`)
   win.style.setProperty('--oy', `${r.top + r.height / 2}px`)
+  const frame = win.querySelector('iframe')
+  if (frame && !frame.src) {
+    frame.addEventListener('load', () => win.classList.add('loaded'), { once: true })
+    frame.src = win.dataset.src
+  }
   win.classList.add('open')
   document.body.classList.add('app-open')
   openApp = win
