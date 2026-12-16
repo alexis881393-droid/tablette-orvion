@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#090A0D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ORVION</title>
+  <link rel="icon" href="/appstore.jpg" />
+  <link rel="preload" href="/boot.webm" as="video" type="video/webm" />
+  <link rel="preload" href="/wallpaper.jpg" as="image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..700&family=Geist+Mono:wght@400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="device">
+    <!-- Fond d'ecran -->
+    <div id="wallpaper" aria-hidden="true"></div>
+
+    <!-- Barre d'etat -->
+    <header id="statusbar" class="hidden">
+      <span id="sb-time">--:--</span>
+      <span class="sb-right">
+        <svg viewBox="0 0 20 14" aria-hidden="true"><path d="M10 13.2 7.2 10a4 4 0 0 1 5.6 0Zm-5-5.4a7 7 0 0 1 10 0l1.7-1.9a9.6 9.6 0 0 0-13.4 0Zm-3.4-3.6a12 12 0 0 1 16.8 0L20 2.5a14.4 14.4 0 0 0-20 0Z"/></svg>
+        <span id="sb-batt">100 %</span>
+        <span class="batt"><i></i></span>
+      </span>
+    </header>
+
+    <!-- 1. Demarrage -->
+    <section id="boot" class="screen active">
+      <video id="boot-video" muted playsinline preload="auto">
+        <source src="/boot.webm" type="video/webm" />
+        <source src="/boot.mp4" type="video/mp4" />
+      </video>
+    </section>
+
+    <!-- 2. Bonjour + creation de compte -->
+    <section id="setup" class="screen">
+      <h1 class="hello" id="hello">Bonjour</h1>
+      <div class="bezel sheet-shell" id="auth-shell"><form id="auth-form" class="glass core sheet" autocomplete="on" novalidate>
+        <span class="eyebrow">ORVION · Configuration</span>
+        <h2 id="auth-title">Créer ton compte</h2>
+        <p id="auth-sub" class="muted">Choisis un pseudo et un mot de passe pour ta tablette ORVION.</p>
+        <div class="fields glass-inset">
+          <label class="field">
+            <span>Pseudo</span>
+            <input id="pseudo" name="username" type="text" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" placeholder="obligatoire" autocomplete="username" />
+          </label>
+          <label class="field">
+            <span>Mot de passe</span>
+            <input id="password" name="password" type="password" placeholder="6 caractères min." autocomplete="new-password" />
+          </label>
+        </div>
+        <p id="auth-error" class="error" role="alert"></p>
+        <button id="auth-submit" class="btn-gold" type="submit">
+          <span class="btn-text">Continuer</span>
+          <span class="btn-orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </button>
+        <button id="auth-switch" class="btn-link" type="button">J'ai déjà un compte</button>
+      </form></div>
+    </section>
+
+    <!-- 3. Ecran d'accueil -->
+    <section id="home" class="screen">
+      <div class="bezel widget-shell"><div class="widget glass core" id="clock-widget">
+        <span class="eyebrow">ORVION</span>
+        <div id="w-date"></div>
+        <div id="w-time"></div>
+        <div id="w-hello" class="muted"></div>
+      </div></div>
+
+      <div class="grid">
+        <button class="app" data-app="store">
+          <span class="icon img" style="background-image:url(/appstore.jpg)"></span>
+          <span class="label">Store</span>
+        </button>
+      </div>
+
+      <div class="bezel dock-shell"><nav class="dock glass core">
+        <button class="app" data-app="store" aria-label="Store">
+          <span class="icon img" style="background-image:url(/appstore.jpg)"></span>
+        </button>
+        <button class="app" data-app="settings" aria-label="Réglages">
+          <span class="icon gear">
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4ZM13 15.5A3.5 3.5 0 1 1 16.5 12 3.5 3.5 0 0 1 13 15.5Z" transform="translate(-1 0)"/></svg>
+          </span>
+        </button>
+      </nav></div>
+    </section>
+
+    <!-- Fenetres d'apps -->
+    <section id="app-store" class="appwin glass">
+      <div class="appwin-body">
+        <span class="icon img big" style="background-image:url(/appstore.jpg)"></span>
+        <h2>Store ORVION</h2>
+        <p class="muted">Les applications arrivent bientôt.</p>
+      </div>
+    </section>
+
+    <section id="app-settings" class="appwin glass">
+      <div class="appwin-body">
+        <h2>Réglages</h2>
+        <div class="fields glass-inset">
+          <div class="field row"><span>Pseudo</span><strong id="set-pseudo"></strong></div>
+          <div class="field row"><span>Membre depuis</span><strong id="set-since"></strong></div>
+        </div>
+        <button id="logout" class="btn-glass danger" type="button">Se déconnecter</button>
+      </div>
+    </section>
+
+    <div id="home-indicator" class="hidden" aria-label="Accueil"></div>
+    <div id="grain" aria-hidden="true"></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

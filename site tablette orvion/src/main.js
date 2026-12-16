@@ -1,0 +1,202 @@
+import { supabase, pseudoToEmail, PSEUDO_RE } from './supabase.js'
+
+const $ = (s) => document.querySelector(s)
+const screens = { boot: $('#boot'), setup: $('#setup'), home: $('#home') }
+let current = 'boot'
+let user = null
+
+function show(name) {
+  if (name === current) return
+  screens[current].classList.remove('active')
+  screens[name].classList.add('active')
+  current = name
+  const os = name !== 'boot'
+  $('#statusbar').classList.toggle('hidden', !os)
+  $('#home-indicator').classList.toggle('hidden', name !== 'home')
+  document.body.dataset.screen = name
+}
+
+/* ---------- Barre d'etat / horloge ---------- */
+const fmtTime = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
+const fmtDate = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+function tick() {
+  const now = new Date()
+  $('#sb-time').textContent = fmtTime.format(now)
+  $('#w-time').textContent = fmtTime.format(now)
+  $('#w-date').textContent = fmtDate.format(now)
+}
+tick()
+setInterval(tick, 10_000)
+
+if (navigator.getBattery) {
+  navigator.getBattery().then((b) => {
+    const upd = () => {
+      const pct = Math.round(b.level * 100)
+      $('#sb-batt').textContent = `${pct} %`
+      document.documentElement.style.setProperty('--batt', `${pct}%`)
+    }
+    upd()
+    b.addEventListener('levelchange', upd)
+  }).catch(() => {})
+}
+
+/* ---------- 1. Demarrage ---------- */
+async function getUser() {
+  if (!supabase) return null
+  const { data } = await supabase.auth.getSession()
+  return data.session?.user ?? null
+}
+
+const sessionPromise = getUser()
+
+function afterBoot() {
+  sessionPromise.then((u) => {
+    user = u
+    // dev uniquement : ?demo ouvre l'accueil sans compte (retire du build de prod)
+    if (import.meta.env.DEV && location.search.includes('demo')) user = { user_metadata: { pseudo: 'demo' }, created_at: new Date().toISOString() }
+    if (user) enterHome()
+    else enterSetup()
+  })
+}
+
+const video = $('#boot-video')
+let booted = false
+function finishBoot() {
+  if (booted) return
+  booted = true
+  $('#boot').classList.add('fade')
+  setTimeout(afterBoot, 450)
+}
+video.addEventListener('ended', finishBoot)
+video.addEventListener('error', finishBoot, true)
+setTimeout(finishBoot, 7000) // filet de securite
+video.play().catch(() => setTimeout(finishBoot, 600))
+
+/* ---------- 2. Bonjour / compte ---------- */
+let mode = 'signup'
+const form = $('#auth-form')
+const shell = $('#auth-shell')
+const err = $('#auth-error')
+const submit = $('#auth-submit')
+
+function setMode(m) {
+  mode = m
+  const signup = m === 'signup'
+  $('#auth-title').textContent = signup ? 'Créer ton compte' : 'Connexion'
+  $('#auth-sub').textContent = signup
+    ? 'Choisis un pseudo et un mot de passe pour ta tablette ORVION.'
+    : 'Entre ton pseudo et ton mot de passe.'
+  $('#auth-switch').textContent = signup ? "J'ai déjà un compte" : 'Créer un compte'
+  $('#password').autocomplete = signup ? 'new-password' : 'current-password'
+  err.textContent = ''
+}
+$('#auth-switch').addEventListener('click', () => setMode(mode === 'signup' ? 'login' : 'signup'))
+
+function enterSetup() {
+  show('setup')
+  const hello = $('#hello')
+  hello.classList.remove('play')
+  void hello.offsetWidth
+  hello.classList.add('play')
+  setTimeout(() => shell.classList.add('in'), 1500)
+}
+
+const MSG = {
+  'User already registered': 'Ce pseudo est déjà pris.',
+  'Invalid login credentials': 'Pseudo ou mot de passe incorrect.',
+  'Email not confirmed': 'Compte non activé (confirmation e-mail active dans Supabase).',
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault()
+  err.textContent = ''
+  const pseudo = $('#pseudo').value.trim()
+  const password = $('#password').value
+
+  if (!PSEUDO_RE.test(pseudo)) {
+    err.textContent = 'Pseudo : 3 à 20 caractères (lettres, chiffres, . _ -).'
+    return
+  }
+  if (password.length < 6) {
+    err.textContent = 'Mot de passe : 6 caractères minimum.'
+    return
+  }
+  if (!supabase) {
+    err.textContent = 'Service indisponible : Supabase pas encore configuré.'
+    return
+  }
+
+  submit.disabled = true
+  submit.classList.add('loading')
+  const email = pseudoToEmail(pseudo)
+  try {
+    const res = mode === 'signup'
+      ? await supabase.auth.signUp({ email, password, options: { data: { pseudo } } })
+      : await supabase.auth.signInWithPassword({ email, password })
+    if (res.error) throw res.error
+    if (!res.data.session) throw new Error('Email not confirmed')
+    user = res.data.user
+    shell.classList.remove('in')
+    setTimeout(enterHome, 350)
+  } catch (e2) {
+    err.textContent = MSG[e2.message] || e2.message || 'Erreur inconnue.'
+    shell.classList.add('shake')
+    setTimeout(() => shell.classList.remove('shake'), 500)
+  } finally {
+    submit.disabled = false
+    submit.classList.remove('loading')
+  }
+})
+
+/* ---------- 3. Accueil ---------- */
+function enterHome() {
+  const pseudo = user?.user_metadata?.pseudo || user?.email?.split('@')[0] || ''
+  $('#w-hello').textContent = pseudo ? `Bienvenue, ${pseudo}` : ''
+  $('#set-pseudo').textContent = pseudo
+  $('#set-since').textContent = user?.created_at
+    ? new Date(user.created_at).toLocaleDateString('fr-FR')
+    : '-'
+  show('home')
+}
+
+let openApp = null
+function launch(name, fromEl) {
+  const win = $(`#app-${name}`)
+  if (!win) return
+  const r = fromEl.getBoundingClientRect()
+  win.style.setProperty('--ox', `${r.left + r.width / 2}px`)
+  win.style.setProperty('--oy', `${r.top + r.height / 2}px`)
+  win.classList.add('open')
+  document.body.classList.add('app-open')
+  openApp = win
+}
+function closeApp() {
+  if (!openApp) return
+  openApp.classList.remove('open')
+  document.body.classList.remove('app-open')
+  openApp = null
+}
+document.querySelectorAll('.app').forEach((b) =>
+  b.addEventListener('click', () => launch(b.dataset.app, b.querySelector('.icon'))),
+)
+$('#home-indicator').addEventListener('click', closeApp)
+
+// Glisser vers le haut depuis le bas de l'ecran = retour accueil
+let y0 = null
+window.addEventListener('pointerdown', (e) => {
+  y0 = e.clientY > window.innerHeight - 60 ? e.clientY : null
+})
+window.addEventListener('pointerup', (e) => {
+  if (y0 !== null && y0 - e.clientY > 50) closeApp()
+  y0 = null
+})
+window.addEventListener('keydown', (e) => e.key === 'Escape' && closeApp())
+
+$('#logout').addEventListener('click', async () => {
+  closeApp()
+  if (supabase) await supabase.auth.signOut()
+  user = null
+  $('#password').value = ''
+  setMode('login')
+  enterSetup()
+})
