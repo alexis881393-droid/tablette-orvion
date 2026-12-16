@@ -200,3 +200,10 @@ $('#logout').addEventListener('click', async () => {
   setMode('login')
   enterSetup()
 })
+
+// Une page dans une iframe (scrollIntoView, focus...) peut faire defiler les conteneurs
+// de la tablette : on les remet en place immediatement.
+for (const el of [document.documentElement, document.body, $('#device'), ...document.querySelectorAll('.screen, .appwin')]) {
+  el.addEventListener('scroll', () => { if (el.scrollTop || el.scrollLeft) el.scrollTo(0, 0) }, { passive: true })
+}
+window.addEventListener('scroll', () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0) }, { passive: true })

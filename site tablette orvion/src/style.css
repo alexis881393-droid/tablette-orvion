@@ -19,14 +19,14 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html, body { height: 100%; overflow: hidden; overflow: clip; overscroll-behavior: none; }
 body { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 input { font: inherit; color: inherit; }
 .hidden { opacity: 0; pointer-events: none; }
 .muted { color: var(--ink-2); }
 
-#device { position: fixed; inset: 0; overflow: hidden; background: var(--obsidian); }
+#device { position: fixed; inset: 0; overflow: hidden; overflow: clip; contain: paint; background: var(--obsidian); }
 
 /* ---------- Fond d'ecran ---------- */
 #wallpaper {
